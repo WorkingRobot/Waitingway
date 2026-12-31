@@ -57,14 +57,7 @@ pub async fn create_recap(pool: &PgPool, recap: Recap) -> Result<(), Error> {
 
     // Solo roulette queues only
     if recap.party.is_none() {
-        if let Some(roulette) = recap.queued_roulette {
-            let Some(role) = queued_job.role else {
-                return Err(Error::Decode(Box::new(io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "Invalid job id (No associated role)",
-                ))));
-            };
-
+        if let (Some(roulette), Some(role)) = (recap.queued_roulette, queued_job.role) {
             let mut roulette_updates = recap
                 .updates
                 .iter()
