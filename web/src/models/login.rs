@@ -32,6 +32,8 @@ pub struct Recap {
     pub end_time: DatabaseDateTime,
     // Time the client sent an identify request for the end of the queue
     pub end_identify_time: Option<DatabaseDateTime>,
+    // Seconds spent waiting for a previous session to log out
+    pub logout_wait: Option<f32>,
     #[sqlx(skip)]
     pub positions: Vec<RecapPosition>,
     #[sqlx(skip)]

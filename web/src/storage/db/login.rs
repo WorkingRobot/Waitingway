@@ -54,8 +54,8 @@ pub async fn create_recap(pool: &PgPool, recap: Recap) -> Result<(), Error> {
 
     sqlx::query!(
         r#"INSERT INTO recaps
-        (id, user_id, world_id, free_trial, successful, reentered, error_type, error_code, error_info, error_row, start_time, end_time, end_identify_time, client_version, visiting)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)"#r,
+        (id, user_id, world_id, free_trial, successful, reentered, error_type, error_code, error_info, error_row, start_time, end_time, end_identify_time, client_version, visiting, logout_wait)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)"#r,
         recap.id,
         recap.user_id,
         recap.world_id.as_db(),
@@ -70,7 +70,8 @@ pub async fn create_recap(pool: &PgPool, recap: Recap) -> Result<(), Error> {
         recap.end_time.as_db(),
         recap.end_identify_time.map(|t| t.as_db()),
         recap.client_version.version_cfg(),
-        recap.visiting
+        recap.visiting,
+        recap.logout_wait
     )
     .execute(&mut *tx)
     .await?;

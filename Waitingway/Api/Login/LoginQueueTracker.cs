@@ -44,6 +44,7 @@ public sealed class LoginQueueTracker : IDisposable
         public DateTime StartTime { get; }
         public DateTime EndTime { get; private set; }
         public DateTime? EndIdentifyTime { get; private set; }
+        public TimeSpan? LogoutWait { get; private set; }
 
         private List<Position> _positions { get; }
         public IReadOnlyList<Position> Positions => _positions;
@@ -87,6 +88,11 @@ public sealed class LoginQueueTracker : IDisposable
         public void AddPosition(Position position)
         {
             _positions.Add(position);
+        }
+
+        public void AddLogoutWait(TimeSpan wait)
+        {
+            LogoutWait = (LogoutWait ?? TimeSpan.Zero) + wait;
         }
 
         public void MarkComplete(DateTime endTime, DateTime? endIdentifyTime)
@@ -173,6 +179,7 @@ public sealed class LoginQueueTracker : IDisposable
             null;
 
     private DateTime? LastIdentifyTime { get; set; }
+    private DateTime? LogoutWaitStart { get; set; }
 
     public LoginQueueTracker()
     {
@@ -209,6 +216,7 @@ public sealed class LoginQueueTracker : IDisposable
         }
 
         CurrentState = QueueState.NotQueued;
+        EndLogoutWait();
         recap.MarkCancelled(DateTime.UtcNow, LastIdentifyTime);
         LastIdentifyTime = null;
         OnCompleteQueue?.Invoke();
@@ -222,6 +230,7 @@ public sealed class LoginQueueTracker : IDisposable
             return;
 
         CurrentState = QueueState.NotQueued;
+        EndLogoutWait();
         recap.MarkFailed(new()
         {
             Type = type,
@@ -255,6 +264,14 @@ public sealed class LoginQueueTracker : IDisposable
     {
         CurrentState = QueueState.SentIdentify;
         LastIdentifyTime = DateTime.UtcNow;
+        EndLogoutWait();
+    }
+
+    private void EndLogoutWait()
+    {
+        if (LogoutWaitStart is { } start)
+            CurrentRecap?.AddLogoutWait(DateTime.UtcNow - start);
+        LogoutWaitStart = null;
     }
 
     private void OnNewQueuePosition(int newPosition)
@@ -274,7 +291,11 @@ public sealed class LoginQueueTracker : IDisposable
             OnUpdateQueue?.Invoke();
         }
         else
+        {
             LastIdentifyTime = null;
+            if (newPosition < 0)
+                LogoutWaitStart = DateTime.UtcNow;
+        }
     }
 
     public void Dispose()
