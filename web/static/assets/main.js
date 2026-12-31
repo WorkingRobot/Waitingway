@@ -319,17 +319,20 @@ const isScrollbarVisible = () => {
 const status_lookup = {
     1: ['Online', 'status-online'],
     2: ['Issues', 'status-issues'],
-    3: ['Offline', 'status-offline']
+    3: ['Offline', 'status-offline'],
+    null: ['Status Unknown', 'status-unknown']
 };
 
 const create_lookup = {
     true: ['Character Creation Available', 'status-create'],
-    false: ['Character Creation Unavailable', 'status-congested']
+    false: ['Character Creation Unavailable', 'status-congested'],
+    null: ['No Character Creation Data', '']
 };
 
 const transfer_lookup = {
     false: ['DC Travel Allowed', 'status-transferrable'],
-    true: ['DC Travel Prohibited', 'status-prohibited']
+    true: ['DC Travel Prohibited', 'status-prohibited'],
+    null: ['No DC Travel Data', '']
 };
 
 function update_world_data(data) {
@@ -354,9 +357,15 @@ function update_world_data(data) {
     }
 
     row.querySelector('.world-name').textContent = data.name;
-    row.querySelector('.queue-time').textContent = format_duration(data.queue_duration * 1000);
-    row.querySelector('.queue-size').textContent = data.queue_size;
-    row.querySelector('.world-body').setAttribute('data-tooltip', `Updated ${format_relative_past(data.queue_last_update)}`);
+    if (data.queue_last_update === null) {
+        row.querySelector('.queue-time').textContent = '-';
+        row.querySelector('.queue-size').textContent = '-';
+        row.querySelector('.world-body').setAttribute('data-tooltip', 'No queue data');
+    } else {
+        row.querySelector('.queue-time').textContent = format_duration(data.queue_duration * 1000);
+        row.querySelector('.queue-size').textContent = data.queue_size;
+        row.querySelector('.world-body').setAttribute('data-tooltip', `Updated ${format_relative_past(data.queue_last_update)}`);
+    }
 }
 
 function update_dc_data(data, regions) {

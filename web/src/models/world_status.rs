@@ -36,3 +36,25 @@ pub struct WorldStatusWorldInfo {
     pub category: i16,
     pub create: bool,
 }
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct ChinaStatusResponse {
+    pub data: Vec<ChinaStatusAreaInfo>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+pub struct ChinaStatusAreaInfo {
+    pub area_name: String,
+    pub group: Vec<ChinaStatusWorldInfo>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ChinaStatusWorldInfo {
+    pub name: String,
+    pub runing: bool,
+    pub isnew: bool,
+    pub isupgrade: bool,
+    pub iscreate: bool,
+}

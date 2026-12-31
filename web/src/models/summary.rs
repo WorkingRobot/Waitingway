@@ -32,15 +32,15 @@ pub struct WorldSummaryInfo {
     pub region_name: String,
     pub region_abbreviation: String,
 
-    pub status: i16,
-    pub category: i16,
-    pub can_create: bool,
+    pub status: Option<i16>,
+    pub category: Option<i16>,
+    pub can_create: Option<bool>,
 
-    pub travel_prohibit: bool,
+    pub travel_prohibit: Option<bool>,
 
-    pub queue_time: DatabaseDateTime,
-    pub queue_size: i32,
-    pub queue_duration: f64,
+    pub queue_time: Option<DatabaseDateTime>,
+    pub queue_size: Option<i32>,
+    pub queue_duration: Option<f64>,
 }
 
 impl From<DbWorldSummaryInfo> for WorldSummaryInfo {
@@ -54,15 +54,15 @@ impl From<DbWorldSummaryInfo> for WorldSummaryInfo {
             region_name: db.region_name.unwrap_or_default(),
             region_abbreviation: db.region_abbreviation.unwrap_or_default(),
 
-            status: db.status.unwrap_or_default(),
-            category: db.category.unwrap_or_default(),
-            can_create: db.can_create.unwrap_or_default(),
+            status: db.status,
+            category: db.category,
+            can_create: db.can_create,
 
-            travel_prohibit: db.prohibit.unwrap_or_default(),
+            travel_prohibit: db.prohibit,
 
-            queue_time: DatabaseDateTime::from(db.time.unwrap_or(time::PrimitiveDateTime::MIN)),
-            queue_size: db.size.unwrap_or_default(),
-            queue_duration: db.duration.unwrap_or_default(),
+            queue_time: db.time.map(DatabaseDateTime::from),
+            queue_size: db.size,
+            queue_duration: db.duration,
         }
     }
 }
@@ -81,14 +81,14 @@ pub struct WorldSummary {
     pub name: String,
     pub datacenter_id: u16,
 
-    pub travel_prohibited: bool,
-    pub world_status: i16,
-    pub world_category: i16,
-    pub world_character_creation_enabled: bool,
+    pub travel_prohibited: Option<bool>,
+    pub world_status: Option<i16>,
+    pub world_category: Option<i16>,
+    pub world_character_creation_enabled: Option<bool>,
 
-    pub queue_size: i32,
-    pub queue_duration: f64,
-    pub queue_last_update: DatabaseDateTime,
+    pub queue_size: Option<i32>,
+    pub queue_duration: Option<f64>,
+    pub queue_last_update: Option<DatabaseDateTime>,
 }
 
 #[derive(Serialize, Deserialize)]

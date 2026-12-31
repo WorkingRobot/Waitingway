@@ -17,13 +17,13 @@ pub async fn add_world_statuses(
     filtered_ids AS (
         SELECT DISTINCT n.world_id
         FROM new_data n
-        CROSS JOIN LATERAL (
+        LEFT JOIN LATERAL (
             SELECT status, category, can_create
             FROM world_statuses t
             WHERE t.world_id = n.world_id
             ORDER BY t.time DESC
             LIMIT 1
-        ) t
+        ) t ON TRUE
         WHERE t.status IS DISTINCT FROM n.status
         OR t.category IS DISTINCT FROM n.category 
         OR t.can_create IS DISTINCT FROM n.can_create

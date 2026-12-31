@@ -7,6 +7,7 @@ use tokio::task::JoinSet;
 mod api;
 pub mod content;
 pub mod jobs;
+pub mod regional_status;
 pub mod worlds;
 
 pub use crate::impl_game_data;

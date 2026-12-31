@@ -103,6 +103,10 @@ span:has(> .status)::before {
     background-image: url("/assets/status-offline2.svg");
 }
 
+.status-unknown>span::after {
+    background-image: url("/assets/status-unknown2.svg");
+}
+
 .status-create>span::after {
     background-image: url("/assets/create-on2.svg");
 }

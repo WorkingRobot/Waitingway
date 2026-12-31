@@ -2,9 +2,19 @@ use super::{
     GameData,
     api::{GameSheet, XivApiLink, search_xivapi},
     impl_game_data,
+    regional_status::{REGIONAL_TIMEOUT, get_china_status, get_taiwan_status},
 };
-use crate::{models::world_info::WorldInfo, stopwatch::Stopwatch, storage::db};
+use crate::{
+    models::world_info::WorldInfo,
+    stopwatch::Stopwatch,
+    storage::db,
+};
+use anyhow::Context;
 use fuzzy_matcher::{FuzzyMatcher, skim::SkimMatcherV2};
+use ironworks::{
+    FileStream, Ironworks, Resource,
+    excel::{Excel, Row},
+};
 use itertools::Itertools;
 use poise::ChoiceParameter;
 use reqwest::Client;
@@ -12,9 +22,11 @@ use serde::Deserialize;
 use serenity::async_trait;
 use sqlx::PgPool;
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     fmt::{self, Display, Formatter},
+    io::Cursor,
 };
+use tokio::runtime::Handle;
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "PascalCase")]
@@ -33,6 +45,134 @@ struct XivApiDataCenter {
     pub region: u8,
 }
 
+fn region_names(region_id: u8) -> (&'static str, &'static str) {
+    match region_id {
+        1 => ("Japan", "JP"),
+        2 => ("America", "NA"),
+        3 => ("Europe", "EU"),
+        4 => ("Oceania", "OC"),
+        5 => ("China", "CN"),
+        6 => ("Korea", "KR"),
+        7 => ("Cloud", "CL"),
+        8 => ("Taiwan", "TW"),
+        _ => ("Unknown", "??"),
+    }
+}
+
+const CHINA_REGION: u16 = 5;
+const KOREA_WORLDS: [u16; 5] = [2075, 2076, 2077, 2078, 2080];
+
+async fn get_china_datacenters(client: &Client) -> anyhow::Result<HashMap<String, (u16, String)>> {
+    let (status, datacenters) = tokio::try_join!(
+        get_china_status(client),
+        search_xivapi::<XivApiDataCenter>(
+            client,
+            "WorldDCGroupType",
+            "Region=5",
+            "Name,Region@as(raw),IsCloud",
+        ),
+    )?;
+    let ids = datacenters
+        .into_iter()
+        .flatten()
+        .map(|dc| (dc.fields.name, dc.row_id))
+        .collect::<HashMap<_, _>>();
+
+    let mut ret = HashMap::new();
+    for area in status.data {
+        let id = *ids
+            .get(&area.area_name)
+            .with_context(|| format!("Unknown China datacenter {}", area.area_name))?;
+        for world in area.group {
+            ret.insert(world.name, (id, area.area_name.clone()));
+        }
+    }
+    Ok(ret)
+}
+
+const TAIWAN_REGION: u8 = 8;
+
+struct TaiwanResource {
+    client: Client,
+    runtime: Handle,
+}
+
+impl Resource for TaiwanResource {
+    fn version(&self, _path: &str) -> Result<String, ironworks::Error> {
+        Ok("latest".to_string())
+    }
+
+    fn file(&self, path: &str) -> Result<Box<dyn FileStream>, ironworks::Error> {
+        let data = self
+            .runtime
+            .block_on(async {
+                self.client
+                    .get(format!(
+                        "https://xiviewer.app/api/taiwan/latest/file/{}/",
+                        path.to_lowercase()
+                    ))
+                    .timeout(REGIONAL_TIMEOUT)
+                    .send()
+                    .await?
+                    .error_for_status()?
+                    .bytes()
+                    .await
+            })
+            .map_err(|e| ironworks::Error::Resource(e.into()))?;
+        Ok(Box::new(Cursor::new(data)))
+    }
+}
+
+fn read_taiwan_worlds(resource: TaiwanResource) -> anyhow::Result<Vec<WorldInfo>> {
+    let excel = Excel::new(Ironworks::new().with_resource(Box::new(resource) as Box<dyn Resource>));
+    let datacenters = excel.sheet("WorldDCGroupType")?;
+    let (region_name, region_abbreviation) = region_names(TAIWAN_REGION);
+
+    let mut ret = vec![];
+    for world in excel.sheet("World")? {
+        let datacenter_id = world.field(4)?.into_u8().ok().context("Invalid DataCenter")?;
+        let Ok(datacenter) = datacenters.row(datacenter_id.into()) else {
+            continue;
+        };
+        if datacenter.field(3)?.into_u8().ok() != Some(TAIWAN_REGION) {
+            continue;
+        }
+        let name = |row: &Row, column: usize| -> anyhow::Result<String> {
+            let name = row.field(column)?.into_string().ok().context("Invalid Name")?;
+            Ok(name.to_string())
+        };
+        ret.push(WorldInfo {
+            world_id: world.row_id().try_into()?,
+            world_name: name(&world, 1)?,
+            datacenter_id: datacenter_id.into(),
+            datacenter_name: name(&datacenter, 0)?,
+            region_id: TAIWAN_REGION.into(),
+            region_name: region_name.to_string(),
+            region_abbreviation: region_abbreviation.to_string(),
+            is_cloud: false,
+            hidden: false,
+        });
+    }
+    Ok(ret)
+}
+
+async fn get_taiwan_worlds(client: &Client) -> anyhow::Result<Vec<WorldInfo>> {
+    let resource = TaiwanResource {
+        client: client.clone(),
+        runtime: Handle::current(),
+    };
+    let (mut worlds, statuses) = tokio::try_join!(
+        async { tokio::task::spawn_blocking(|| read_taiwan_worlds(resource)).await? },
+        get_taiwan_status(client),
+    )?;
+    let open = statuses
+        .into_iter()
+        .map(|world| world.name)
+        .collect::<HashSet<_>>();
+    worlds.retain(|world| open.contains(&world.world_name));
+    Ok(worlds)
+}
+
 struct WorldSheet;
 
 #[async_trait]
@@ -41,7 +181,7 @@ impl GameSheet for WorldSheet {
     const USES_DATABASE: bool = true;
 
     async fn get_xivapi(client: &Client) -> Result<Vec<Self::Element>, reqwest::Error> {
-        Ok(search_xivapi::<XivApiWorld>(
+        let mut worlds = search_xivapi::<XivApiWorld>(
             client,
             "World",
             // UserType 9 is NA Cloud Test which is public for some reason
@@ -58,18 +198,9 @@ impl GameSheet for WorldSheet {
             let datacenter_id = r.fields.logical_data_center.row_id;
             let datacenter_name = r.fields.logical_data_center.fields.name;
             let region_id = r.fields.logical_data_center.fields.region;
-            let (region_name, region_abbreviation) = match region_id {
-                1 => ("Japan", "JP"),
-                2 => ("America", "NA"),
-                3 => ("Europe", "EU"),
-                4 => ("Oceania", "OC"),
-                5 => ("China", "CN"),
-                6 => ("Korea", "KR"),
-                7 => ("Cloud", "CL"),
-                _ => ("Unknown", "??"),
-            };
+            let (region_name, region_abbreviation) = region_names(region_id);
             let is_cloud = r.fields.logical_data_center.fields.is_cloud;
-            let hidden = !r.fields.is_public;
+            let hidden = !r.fields.is_public && !KOREA_WORLDS.contains(&world_id);
             WorldInfo {
                 world_id,
                 world_name,
@@ -82,7 +213,30 @@ impl GameSheet for WorldSheet {
                 hidden,
             }
         })
-        .collect_vec())
+        .collect_vec();
+
+        let china = get_china_datacenters(client).await.unwrap_or_else(|e| {
+            log::error!("Failed to fetch China datacenters: {e:?}");
+            HashMap::new()
+        });
+        worlds.retain_mut(|world| {
+            if world.region_id != CHINA_REGION {
+                return true;
+            }
+            let Some((id, name)) = china.get(&world.world_name) else {
+                return false;
+            };
+            world.datacenter_id = *id;
+            world.datacenter_name.clone_from(name);
+            world.hidden = false;
+            true
+        });
+
+        match get_taiwan_worlds(client).await {
+            Ok(taiwan) => worlds.extend(taiwan),
+            Err(e) => log::error!("Failed to fetch Taiwan worlds: {e:?}"),
+        }
+        Ok(worlds)
     }
 
     async fn get_db(pool: &PgPool) -> Result<Vec<Self::Element>, sqlx::Error> {

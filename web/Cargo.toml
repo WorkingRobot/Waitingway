@@ -26,6 +26,9 @@ env_logger = "0.11"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 fuzzy-matcher = "0.3"
 hex = { version = "0.4", features = ["serde"] }
+ironworks = { git = "https://github.com/WorkingRobot/ironworks.git", rev = "a60748b0d29a1ab385505faf2a06559094fbfd46", features = [
+    "excel",
+] }
 itertools = "0.14"
 konst = "0.4"
 log = "0.4"
