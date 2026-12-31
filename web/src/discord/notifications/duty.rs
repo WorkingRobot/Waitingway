@@ -245,7 +245,9 @@ fn create_pop_embed(
         .color(COLOR_QUEUE_POP);
 
     if let Some(content) = resulting_content {
-        ret.image(content::get_data().get_content_image(content))
+        ret.image(get_icon_url(
+            &content::get_data().get_content_image(content),
+        ))
     } else {
         ret
     }
