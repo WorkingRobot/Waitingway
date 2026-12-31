@@ -30,13 +30,16 @@ pub fn create_travel_embed(
     worlds: Vec<(&World, bool)>,
     config: &DiscordEmoteConfig,
 ) -> CreateEmbed {
+    let embed = CreateEmbed::new().title(format!("DC Travel for {name}"));
+    if worlds.is_empty() {
+        return embed.description("No DC travel data available.");
+    }
+
     let color = match worlds.iter().filter(|(_, s)| *s).count() {
         0 => COLOR_DC_ALLOWED,
         n if n == worlds.len() => COLOR_DC_PROHIBITED,
         _ => COLOR_DC_MIXED,
     };
-
-    let embed = CreateEmbed::new().title(format!("DC Travel for {name}"));
 
     let embed = if worlds.len() == 1 {
         let is_prohibited = worlds.first().expect("worlds is not empty").1;
@@ -125,13 +128,16 @@ impl QueueColor {
 }
 
 pub fn create_queue_embed(name: &str, worlds: Vec<(&World, QueueEstimate)>) -> CreateEmbed {
+    let embed = CreateEmbed::new().title(format!("Queue Times for {name}"));
+    if worlds.is_empty() {
+        return embed.description("No queue data available.");
+    }
+
     let color = worlds
         .iter()
         .map(|(_, e)| QueueColor::from_estimate(e))
         .max()
         .unwrap_or_default();
-
-    let embed = CreateEmbed::new().title(format!("Queue Times for {name}"));
 
     let embed = if worlds.len() == 1 {
         let estimate = &worlds.first().expect("worlds is not empty").1;

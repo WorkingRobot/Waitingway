@@ -43,7 +43,9 @@ pub async fn subscribe_datacenter(
     let config = client.config();
     let subscriptions = client.subscriptions();
     let status = db::travel::get_travel_states_by_datacenter_id(db, vec![datacenter.id]).await?;
-    let response = if status.iter().any(|(_, status)| !*status) {
+    let response = if status.is_empty() {
+        create_travel_embed(&datacenter.to_string(), vec![], &config.emotes).color(COLOR_ERROR)
+    } else if status.iter().any(|(_, status)| !*status) {
         let travel_data = worlds::get_data();
         let datacenter = travel_data
             .get_datacenter_by_id(datacenter.id)
@@ -111,19 +113,15 @@ pub async fn subscribe_world(ctx: Context<'_>, world: World, ephemeral: bool) ->
     let db = client.db();
     let config = client.config();
     let subscriptions = client.subscriptions();
-    let is_prohibited = db::travel::get_travel_states_by_world_id(db, vec![world.id])
+    let status = db::travel::get_travel_states_by_world_id(db, vec![world.id])
         .await?
-        .get(&world.id)
-        .copied()
-        .unwrap_or_default();
-    let response = if !is_prohibited {
-        create_travel_embed(
-            &world.to_string(),
-            vec![(&world, is_prohibited)],
-            &config.emotes,
-        )
-        .description("This world is aleady open for travel.")
-        .color(COLOR_ERROR)
+        .remove(&world.id);
+    let response = if status.is_none() {
+        create_travel_embed(&world.to_string(), vec![], &config.emotes).color(COLOR_ERROR)
+    } else if status == Some(false) {
+        create_travel_embed(&world.to_string(), vec![(&world, false)], &config.emotes)
+            .description("This world is aleady open for travel.")
+            .color(COLOR_ERROR)
     } else {
         let success = subscriptions
             .subscribe(

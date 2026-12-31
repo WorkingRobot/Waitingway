@@ -37,7 +37,7 @@ async fn datacenter(
         .get_datacenter_by_id(datacenter.id)
         .cloned()
         .ok_or(Error::UnknownDatacenter)?;
-    let is_all_prohibited = status.iter().all(|(_, status)| *status);
+    let is_all_prohibited = !status.is_empty() && status.iter().all(|(_, status)| *status);
     let worlds = status
         .into_iter()
         .map(|(world_id, status)| {
@@ -116,15 +116,14 @@ async fn world(
     let client = ctx.data();
     let db = client.db();
     let config = client.config();
-    let is_prohibited = db::travel::get_travel_states_by_world_id(db, vec![world.id])
+    let status = db::travel::get_travel_states_by_world_id(db, vec![world.id])
         .await?
-        .get(&world.id)
-        .copied()
-        .unwrap_or_default();
+        .remove(&world.id);
+    let is_prohibited = status == Some(true);
 
     let embed = create_travel_embed(
         &world.to_string(),
-        vec![(&world, is_prohibited)],
+        status.map(|status| (&world, status)).into_iter().collect(),
         &config.emotes,
     );
 

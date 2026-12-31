@@ -66,12 +66,13 @@ async fn world(
 
     let client = ctx.data();
     let db = client.db();
-    let estimate = db::login::get_queue_estimates_by_world_id(db, vec![world.id])
+    let estimates = db::login::get_queue_estimates_by_world_id(db, vec![world.id])
         .await?
-        .pop()
-        .ok_or(Error::UnknownWorld)?;
+        .into_iter()
+        .map(|estimate| (&world, estimate))
+        .collect();
 
-    let embed = create_queue_embed(&world.to_string(), vec![(&world, estimate)]);
+    let embed = create_queue_embed(&world.to_string(), estimates);
 
     ctx.send(CreateReply::default().reply(true).embed(embed))
         .await?;
