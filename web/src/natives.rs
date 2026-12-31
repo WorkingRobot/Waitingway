@@ -15,6 +15,7 @@ type Result<T> = std::result::Result<T, Error>;
 #[cfg(target_os = "windows")]
 pub fn process_start_time() -> Result<OffsetDateTime> {
     use nt_time::FileTime;
+    use time::UtcDateTime;
     use windows::Win32::{
         Foundation::FILETIME,
         System::Threading::{GetCurrentProcess, GetProcessTimes},
@@ -30,11 +31,12 @@ pub fn process_start_time() -> Result<OffsetDateTime> {
             &mut FILETIME::default(),
         )
         .map_err(anyhow::Error::from)?;
-        Ok(
-            FileTime::from_high_low(creation_time.dwHighDateTime, creation_time.dwLowDateTime)
-                .try_into()
-                .map_err(anyhow::Error::from)?,
-        )
+        Ok(UtcDateTime::try_from(FileTime::from_high_low(
+            creation_time.dwHighDateTime,
+            creation_time.dwLowDateTime,
+        ))
+        .map_err(anyhow::Error::from)?
+        .into())
     }
 }
 
