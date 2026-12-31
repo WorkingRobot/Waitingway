@@ -24,7 +24,7 @@ use actix_web::{
 use actix_web_prom::PrometheusMetricsBuilder;
 use natives::version;
 use prometheus::Registry;
-use std::io;
+use std::{io, time::Duration};
 use storage::redis::client::RedisClient;
 use thiserror::Error;
 
@@ -80,6 +80,7 @@ async fn main() -> Result<(), ServerError> {
 
     let web_client = reqwest::Client::builder()
         .user_agent(version().to_string())
+        .pool_idle_timeout(Duration::from_secs(30))
         .build()
         .expect("Error creating reqwest client");
 

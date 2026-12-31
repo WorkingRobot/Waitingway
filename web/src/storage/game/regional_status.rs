@@ -3,7 +3,7 @@ use anyhow::Context;
 use reqwest::Client;
 use std::time::Duration;
 
-pub const REGIONAL_TIMEOUT: Duration = Duration::from_secs(10);
+pub const REGIONAL_TIMEOUT: Duration = Duration::from_secs(20);
 
 pub const ONLINE: i16 = 1;
 pub const MAINTENANCE: i16 = 3;

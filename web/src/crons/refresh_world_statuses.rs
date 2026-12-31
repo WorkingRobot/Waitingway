@@ -85,7 +85,7 @@ impl CronJob for RefreshWorldStatuses {
         for (region, result) in [("Global", global), ("China", china), ("Taiwan", taiwan)] {
             match result {
                 Ok(statuses) => worlds.extend(statuses),
-                Err(e) => log::error!("Failed to fetch {region} world statuses: {e:?}"),
+                Err(e) => log::error!("Failed to fetch {region} world statuses: {e:#}"),
             }
         }
 
