@@ -41,6 +41,8 @@ public sealed class DutyNotificationTracker : IDisposable
     private void OnBeginQueue()
     {
         SentRoulettePosition = null;
+        CurrentConfirmationNotification?.DismissNow();
+        CurrentConfirmationNotification = null;
         if (CurrentNotification != null)
         {
             Log.ErrorNotify("Queue notification already exists, deleting", "Unexpected Notification");
@@ -105,7 +107,8 @@ public sealed class DutyNotificationTracker : IDisposable
 
         Task CreateNotificationFnf(byte waitTime)
         {
-            CurrentConfirmationNotification?.DismissNow();
+            if (CurrentConfirmationNotification != null)
+                return Task.CompletedTask;
 
             if (!Service.Configuration.DutyNotificationEnabled)
                 return Task.CompletedTask;

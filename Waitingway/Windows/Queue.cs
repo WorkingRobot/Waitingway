@@ -1,21 +1,18 @@
 using Dalamud.Interface.Windowing;
 using System;
-using FFXIVClientStructs.FFXIV.Component.GUI;
 using Waitingway.Utils;
 using Waitingway.Api.Login;
 using Dalamud.Bindings.ImGui;
 
 namespace Waitingway.Windows;
 
-public sealed unsafe class Queue : Window, IDisposable
+public sealed class Queue : Window, IDisposable
 {
     private const ImGuiWindowFlags WindowFlags =
         ImGuiWindowFlags.NoFocusOnAppearing |
         ImGuiWindowFlags.NoDecoration |
         ImGuiWindowFlags.NoSavedSettings |
         ImGuiWindowFlags.AlwaysAutoResize;
-
-    private Configuration Config => Service.Configuration;
 
     public Queue() : base("Waitingway Queue", WindowFlags)
     {
@@ -32,23 +29,19 @@ public sealed unsafe class Queue : Window, IDisposable
         if (Service.LoginTracker.CurrentRecap?.CurrentPosition is null)
             return false;
 
-        var addon = (AtkUnitBase*)Service.GameGui.GetAddonByName("SelectOk").Address;
-        if (addon == null)
+        var addon = Service.GameGui.GetAddonByName("SelectOk");
+        if (addon.IsNull)
             return false;
 
-        var addon2 = (AtkUnitBase*)Service.GameGui.GetAddonByName("SelectYesno").Address;
-        if (addon2 != null)
+        var addon2 = Service.GameGui.GetAddonByName("SelectYesno");
+        if (!addon2.IsNull)
             addon = addon2;
 
-        if (addon->RootNode == null)
+        if (!addon.IsReady || !addon.IsVisible)
             return false;
 
-        var x = addon->X;
-        var y = addon->Y + (addon->RootNode->Height - 10) * addon->RootNode->ScaleY;
-        var w = addon->RootNode->Width * addon->RootNode->ScaleX;
-
-        Position = new(x, y);
-        Size = new(w, 0);
+        Position = new(addon.X, addon.Y + addon.ScaledHeight - (10 * addon.Scale));
+        Size = new(addon.ScaledWidth, 0);
         return true;
     }
 

@@ -50,7 +50,7 @@ public sealed unsafe class CharaListMenu : IDisposable
         Service.AddonLifecycle.RegisterListener(AddonEvent.PreFinalize, "_CharaSelectListMenu", OnFinalize);
         Service.AddonLifecycle.RegisterListener(AddonEvent.PreUpdate, "_CharaSelectListMenu", OnUpdate);
         var addonPtr = Service.GameGui.GetAddonByName("_CharaSelectListMenu");
-        if (addonPtr != 0)
+        if (!addonPtr.IsNull)
         {
             Addon = (AtkUnitBase*)addonPtr.Address;
             AdjustNativeUi();
