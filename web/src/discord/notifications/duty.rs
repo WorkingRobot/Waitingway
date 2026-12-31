@@ -406,13 +406,15 @@ fn format_update(
     };
     let wait_time_sentence = reported_estimate.map(|e| match e {
         WaitTime::Hidden => "The game-reported ETA is unknown.".to_string(),
+        WaitTime::Over30Minutes | WaitTime::Minutes(31..) => {
+            "The game-reported ETA is **30m+**.".to_string()
+        }
         WaitTime::Minutes(mins) => {
             format!(
                 "The game-reported ETA is **{}**.",
                 format_duration_duty_eta(Duration::minutes(mins.into()))
             )
         }
-        WaitTime::Over30Minutes => "The game-reported ETA is **30m+**.".to_string(),
     });
 
     let position = match update.update_data {
@@ -471,7 +473,7 @@ fn format_update(
 
     let estimated: Option<Timestamp> = estimated
         .or_else(|| {
-            if let Some(WaitTime::Minutes(mins)) = reported_estimate {
+            if let Some(WaitTime::Minutes(mins @ ..=30)) = reported_estimate {
                 Some(start_time + Duration::minutes(mins.into()))
             } else {
                 None
