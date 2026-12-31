@@ -1,8 +1,10 @@
 using Dalamud.Hooking;
 using Dalamud.Utility.Signatures;
 using FFXIVClientStructs.FFXIV.Application.Network.LobbyClient;
+using FFXIVClientStructs.FFXIV.Client.Network;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Component.GUI;
+using FFXIVClientStructs.STD;
 using System;
 using System.Runtime.InteropServices;
 
@@ -28,6 +30,17 @@ public sealed unsafe class LoginQueue : IDisposable
     public struct StatusCodeHandler
     {
 
+    }
+
+    [StructLayout(LayoutKind.Explicit, Size = 0x8C8)]
+    private struct LobbyUIClientEx
+    {
+        [FieldOffset(0x08)] public LobbyData* LobbyData;
+        [FieldOffset(0x10)] public NetworkModuleProxy* NetworkModuleProxy;
+        [FieldOffset(0x30)] public StdVector<LobbyDataCenterWorldEntry> CurrentDataCenterWorlds;
+        [FieldOffset(0x48)] public LobbySubscriptionInfo* SubscriptionInfo;
+        [FieldOffset(0xF8)] public StdVector<LobbyUIClientCharacterEntry> CurrentDataCenterCharacters;
+        [FieldOffset(0x110)] public LobbyUIClientCharacterEntry CreatedCharacter;
     }
 
     private delegate bool StatusCodeHandlerLoginDelegate(StatusCodeHandler* handler, nint packetData);
@@ -66,7 +79,7 @@ public sealed unsafe class LoginQueue : IDisposable
 
         Service.GameInteropProvider.InitializeFromAttributes(this);
 
-        agentLobbyReceiveEventHook.Enable(); // for login start and premature cancels
+        agentLobbyReceiveEventHook.Enable(); // for premature cancels
         statusCodeHandlerLoginHook.Enable();
         agentLobbyUpdatePositionHook.Enable();
         agentLobbySendLoginRequestPacketHook.Enable();
@@ -95,8 +108,37 @@ public sealed unsafe class LoginQueue : IDisposable
 
     private bool AgentLobbySendLoginRequestPacketDetour(AgentLobby* agent, int characterEntryIdx)
     {
-        OnSendIdentify?.Invoke();
-        return agentLobbySendLoginRequestPacketHook.Original(agent, characterEntryIdx);
+        if (agent->LobbyUpdateStage == 31)
+        {
+            OnSendIdentify?.Invoke();
+            return agentLobbySendLoginRequestPacketHook.Original(agent, characterEntryIdx);
+        }
+
+        var sent = agentLobbySendLoginRequestPacketHook.Original(agent, characterEntryIdx);
+        if (sent)
+        {
+            ref var lobby = ref agent->LobbyData;
+            var client = (LobbyUIClientEx*)&agent->LobbyData.LobbyUIClient;
+            OnEnterQueue?.Invoke(
+                GetCharacterName(client, lobby.ContentId),
+                lobby.ContentId,
+                (client->SubscriptionInfo->Flags & 0x10000000) != 0,
+                lobby.HomeWorldId,
+                lobby.CurrentWorldId);
+            OnSendIdentify?.Invoke();
+        }
+        return sent;
+    }
+
+    private static string GetCharacterName(LobbyUIClientEx* client, ulong contentId)
+    {
+        foreach (ref var character in client->CurrentDataCenterCharacters.AsSpan())
+        {
+            if (character.ContentId == contentId)
+                return character.NameString;
+        }
+
+        return client->CreatedCharacter.NameString;
     }
 
     private bool StatusCodeHandlerLoginDetour(StatusCodeHandler* handler, nint packetData)
@@ -111,21 +153,7 @@ public sealed unsafe class LoginQueue : IDisposable
         {
             switch (eventKind)
             {
-                case 0x03:
-                    // 0 = OK
-                    // 1 = Cancel
-                    if (values[0].Int == 0)
-                    {
-                        var entry = @this->LobbyData.CharaSelectEntries[@this->SelectedCharacterIndex].Value;
-                        OnEnterQueue?.Invoke(
-                            entry->NameString,
-                            entry->ContentId,
-                            (@this->LobbyData.LobbyUIClient.SubscriptionInfo->Flags & 0x10000000) != 0,
-                            entry->HomeWorldId,
-                            entry->CurrentWorldId);
-                    }
-                    break;
-                case 0x1C:
+                case 0x1F:
                     // 0 = OK
                     // 1 = Cancel
                     if (values[0].Int == 0)
