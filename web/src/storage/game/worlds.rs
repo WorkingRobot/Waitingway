@@ -60,7 +60,7 @@ impl GameSheet for WorldSheet {
             let region_id = r.fields.logical_data_center.fields.region;
             let (region_name, region_abbreviation) = match region_id {
                 1 => ("Japan", "JP"),
-                2 => ("North America", "NA"),
+                2 => ("America", "NA"),
                 3 => ("Europe", "EU"),
                 4 => ("Oceania", "OC"),
                 5 => ("China", "CN"),
