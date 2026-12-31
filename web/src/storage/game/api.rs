@@ -48,7 +48,7 @@ pub async fn search_xivapi<T: DeserializeOwned>(
     loop {
         let mut builder = client
             .get("https://v2.xivapi.com/api/search")
-            .query(&[("fields", fields)]);
+            .query(&[("fields", fields), ("schema", "exdschema@2:rev:latest")]);
         if let Some(cursor) = &cursor {
             builder = builder.query(&[("cursor", cursor)]);
         } else {

@@ -21,7 +21,7 @@ use std::{
 struct XivApiWorld {
     pub is_public: bool,
     pub name: String,
-    pub data_center: XivApiLink<XivApiDataCenter>,
+    pub logical_data_center: XivApiLink<XivApiDataCenter>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -47,7 +47,7 @@ impl GameSheet for WorldSheet {
             // UserType 9 is NA Cloud Test which is public for some reason
             // 101 is China, 201 is Korea
             "-UserType=9 +(IsPublic=1 UserType=101 UserType=201)",
-            "Name,DataCenter.Region@as(raw),DataCenter.Name,DataCenter.IsCloud,IsPublic",
+            "Name,LogicalDataCenter.Region@as(raw),LogicalDataCenter.Name,LogicalDataCenter.IsCloud,IsPublic",
         )
         .await?
         .into_iter()
@@ -55,9 +55,9 @@ impl GameSheet for WorldSheet {
         .map(|r| {
             let world_id = r.row_id;
             let world_name = r.fields.name;
-            let datacenter_id = r.fields.data_center.row_id;
-            let datacenter_name = r.fields.data_center.fields.name;
-            let region_id = r.fields.data_center.fields.region;
+            let datacenter_id = r.fields.logical_data_center.row_id;
+            let datacenter_name = r.fields.logical_data_center.fields.name;
+            let region_id = r.fields.logical_data_center.fields.region;
             let (region_name, region_abbreviation) = match region_id {
                 1 => ("Japan", "JP"),
                 2 => ("North America", "NA"),
@@ -68,7 +68,7 @@ impl GameSheet for WorldSheet {
                 7 => ("Cloud", "CL"),
                 _ => ("Unknown", "??"),
             };
-            let is_cloud = r.fields.data_center.fields.is_cloud;
+            let is_cloud = r.fields.logical_data_center.fields.is_cloud;
             let hidden = !r.fields.is_public;
             WorldInfo {
                 world_id,
