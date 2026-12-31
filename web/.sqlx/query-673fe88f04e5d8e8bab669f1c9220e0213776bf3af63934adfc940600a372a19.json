@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "--sql;\n        INSERT INTO duty_recaps\n        (\n            id, user_id,\n            queued_roulette, queued_content, queued_job, queued_flags,\n            world_id, is_party_leader, party_members,\n            start_time, end_time, withdraw_message, client_version\n        )\n        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
+  "query": "--sql;\n        INSERT INTO duty_recaps\n        (\n            id, user_id,\n            queued_roulette, queued_content, queued_job, queued_level, queued_flags,\n            world_id, is_party_leader, party_members,\n            start_time, end_time, withdraw_message, client_version\n        )\n        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)",
   "describe": {
     "columns": [],
     "parameters": {
@@ -9,6 +9,7 @@
         "Uuid",
         "Int2",
         "Int2Array",
+        "Int2",
         "Int2",
         "Int2",
         "Int2",
@@ -49,5 +50,5 @@
     },
     "nullable": []
   },
-  "hash": "e2266dd28f4ec1a169a3aa1812da4f4c6d5027f785de0107eef2fe9b54b4c244"
+  "hash": "673fe88f04e5d8e8bab669f1c9220e0213776bf3af63934adfc940600a372a19"
 }

@@ -183,16 +183,17 @@ pub async fn create_recap(pool: &PgPool, recap: Recap) -> Result<(), Error> {
         INSERT INTO duty_recaps
         (
             id, user_id,
-            queued_roulette, queued_content, queued_job, queued_flags,
+            queued_roulette, queued_content, queued_job, queued_level, queued_flags,
             world_id, is_party_leader, party_members,
             start_time, end_time, withdraw_message, client_version
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)"#r,
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)"#r,
         recap.id,
         recap.user_id,
         recap.queued_roulette.map(|v| DatabaseU16(v.into()).as_db()),
         queued_content.as_deref(),
         DatabaseU16(recap.queued_job.into()).as_db(),
+        recap.queued_level.map(|v| DatabaseU16(v.into()).as_db()),
         DatabaseU16(recap.queued_flags.as_flags(recap.queued_languages)).as_db(),
         DatabaseU16(recap.world_id).as_db(),
         recap.party.as_ref().map_or(false, |p| p.is_party_leader),

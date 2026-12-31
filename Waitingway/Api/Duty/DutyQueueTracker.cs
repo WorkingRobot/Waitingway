@@ -30,6 +30,7 @@ public sealed class DutyQueueTracker : IDisposable
         public byte? QueuedRoulette { get; }
         public ushort[]? QueuedContent { get; }
         public byte QueuedJob { get; }
+        public byte QueuedLevel { get; }
         public ContentFlags QueuedFlags { get; }
         public QueueLanguage QueuedLanguages { get; }
 
@@ -66,7 +67,7 @@ public sealed class DutyQueueTracker : IDisposable
         [JsonIgnore]
         public bool Successful => !WithdrawMessage.HasValue && EndTime.HasValue;
 
-        public Recap(string characterName, ushort worldId, byte classJob, QueueLanguage languages, QueueInfo queueInfo, PartyMakeup? party, DateTime startTime)
+        public Recap(string characterName, ushort worldId, byte classJob, byte level, QueueLanguage languages, QueueInfo queueInfo, PartyMakeup? party, DateTime startTime)
         {
             if (queueInfo.Content?.Length is null or 0)
                 throw new ArgumentException("No content was queued for.", nameof(queueInfo));
@@ -74,6 +75,7 @@ public sealed class DutyQueueTracker : IDisposable
             CharacterName = characterName;
             WorldId = worldId;
             QueuedJob = classJob;
+            QueuedLevel = level;
             QueuedLanguages = languages;
             Party = party;
             StartTime = startTime;
@@ -154,7 +156,7 @@ public sealed class DutyQueueTracker : IDisposable
 
     private void CbOnEnterQueue(QueueInfo queueInfo, QueueLanguage languages, RowRef<ClassJob> classJob, PartyMakeup? party)
     {
-        CurrentRecap = new(Service.Objects.LocalPlayer!.Name.TextValue, (ushort)Service.Objects.LocalPlayer!.CurrentWorld.RowId, (byte)classJob.RowId, languages, queueInfo, party, DateTime.UtcNow);
+        CurrentRecap = new(Service.Objects.LocalPlayer!.Name.TextValue, (ushort)Service.Objects.LocalPlayer!.CurrentWorld.RowId, (byte)classJob.RowId, (byte)Service.PlayerState.GetClassJobLevel(classJob.Value), languages, queueInfo, party, DateTime.UtcNow);
         CurrentState = QueueState.Queued;
         OnBeginQueue?.Invoke();
     }

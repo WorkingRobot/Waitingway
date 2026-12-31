@@ -21,6 +21,7 @@ pub struct Recap {
     pub queued_roulette: Option<u8>,
     pub queued_content: Option<Vec<u16>>,
     pub queued_job: u8,
+    pub queued_level: Option<u8>,
     pub queued_flags: ContentFlags,
     pub queued_languages: QueueLanguage,
 
