@@ -8,19 +8,21 @@ edition = "2024"
 
 [dependencies]
 actix-cors = "0.7"
-actix-web = "4.10"
-actix-web-httpauth = "0.8"
-actix-web-lab = "0.24"
+actix-web = "4"
+actix-web-httpauth = "0.9"
+actix-web-lab = "0.30"
 actix-web-prom = { version = "0.10", features = ["process"] }
-actix-files = "0.6"
-anyhow = "1.0"
-reqwest = { version = "0.12", default-features = false, features = [
-    "rustls-tls",
+actix-files = "0.7"
+anyhow = "1"
+reqwest = { version = "0.13", default-features = false, features = [
+    "rustls",
     "json",
+    "form",
+    "query",
 ] }
-base64 = "0.22"
+base64 = "0.23"
 config = { version = "0.15", default-features = false, features = ["yaml"] }
-chacha20poly1305 = "0.10"
+chacha20poly1305 = "0.11"
 dotenvy = "0.15"
 env_logger = "0.11"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
@@ -29,20 +31,20 @@ hex = { version = "0.4", features = ["serde"] }
 ironworks = { git = "https://github.com/WorkingRobot/ironworks.git", rev = "a60748b0d29a1ab385505faf2a06559094fbfd46", features = [
     "excel",
 ] }
-itertools = "0.14"
+itertools = "0.16"
 konst = "0.4"
 log = "0.4"
 num_enum = "0.7"
-os_info = "3.14"
-poise = { version = "0.6", default-features = false, features = [
+os_info = "3"
+poise = { version = "0.7", default-features = false, features = [
     "cache",
-], git = "https://github.com/serenity-rs/poise.git", rev = "80a3a9c3ca1629725f0fa4ec98372d39cf36f6b6" }
-postcard = { version = "1.1", default-features = false, features = ["use-std"] }
-prometheus = { version = "^0.14", default-features = false }
-rand = "0.9"
-redis = { version = "0.29", features = ["tokio-comp", "connection-manager"] }
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
+] }
+postcard = { version = "1", default-features = false, features = ["use-std"] }
+prometheus = { version = "0.14", default-features = false }
+rand = "0.10"
+redis = { version = "1", features = ["tokio-comp", "connection-manager"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 serde_repr = "0.1"
 serenity = { version = "0.12", default-features = false, features = [
     "builder",
@@ -51,7 +53,7 @@ serenity = { version = "0.12", default-features = false, features = [
     "http",
     "rustls_backend",
 ] }
-sqlx = { version = "0.8", default-features = false, features = [
+sqlx = { version = "0.9", default-features = false, features = [
     "runtime-tokio",
     "postgres",
     "macros",
@@ -59,27 +61,27 @@ sqlx = { version = "0.8", default-features = false, features = [
     "time",
     "uuid",
 ] }
-thiserror = "2.0"
+thiserror = "2"
 thousands = "0.2"
 time = { version = "0.3", features = ["serde", "formatting"] }
-titlecase = "3.6"
-tokio = { version = "1.47", features = [
+titlecase = "3"
+tokio = { version = "1", features = [
     "rt",
     "rt-multi-thread",
     "macros",
     "process",
 ] }
 tokio-util = "0.7"
-url = "2.5"
-uuid = { version = "1.19", features = ["serde", "fast-rng", "v7"] }
+url = "2"
+uuid = { version = "1", features = ["serde", "fast-rng", "v7"] }
 
 
 [target.'cfg(target_os = "windows")'.dependencies]
-windows = { version = "0.62", features = ["Win32_System_Threading"] }
-nt-time = { version = "0.13", default-features = false }
+windows = { version = "0.101", features = ["Win32_System_Threading"] }
+nt-time = { version = "0.15", default-features = false }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-procfs = { version = ">=0.18", default-features = false }
+procfs = { version = "0.18", default-features = false }
 
 [profile.dev.package.sqlx-macros]
 opt-level = 3
@@ -87,6 +89,6 @@ opt-level = 3
 [dev-dependencies]
 
 [build-dependencies]
-copy_to_output = "2.2.0"
-build-target = "0.4.0"
-rerun_except = "1.0.0"
+copy_to_output = "2"
+build-target = "0.8"
+rerun_except = "1"

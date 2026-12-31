@@ -62,21 +62,21 @@ fn main() {
 fn build_connector() {
     let connector_result_path = format!("{}/connector", std::env::var("OUT_DIR").unwrap());
 
-    let target = build_target::target().unwrap();
+    let target = build_target::target();
     let mut rid_arch = match target.arch {
-        Arch::AARCH64 => "arm64",
-        Arch::ARM => "arm",
-        Arch::MIPS64 => "mips64",
-        Arch::RISCV => "riscv64",
-        Arch::WASM32 => "wasm",
+        Arch::AArch64 => "arm64",
+        Arch::Arm => "arm",
+        Arch::Mips64 => "mips64",
+        Arch::Riscv64 => "riscv64",
+        Arch::Wasm32 => "wasm",
         Arch::X86 => "x86",
         Arch::X86_64 => "x64",
         Arch::S390X => "s390x",
-        Arch::POWERPC64 => "ppc64le",
+        Arch::PowerPc64 => "ppc64le",
         _ => panic!("Unsupported architecture: {:?}", target.arch),
     }
     .to_string();
-    if target.env == Env::Musl {
+    if target.env == Some(Env::Musl) {
         rid_arch = format!("musl-{rid_arch}");
     }
 
@@ -84,11 +84,11 @@ fn build_connector() {
         Os::Android => "android",
         Os::Emscripten => "browser",
         Os::Linux => "linux",
-        Os::MacOs => "osx",
+        Os::MacOS => "osx",
         Os::FreeBSD => "freebsd",
         Os::Solaris => "solaris",
         Os::Windows => "win",
-        _ if target.family == build_target::Family::Unix => "unix",
+        _ if target.family.contains(&build_target::Family::Unix) => "unix",
         _ => panic!("Unsupported os: {:?}", target.arch),
     };
 

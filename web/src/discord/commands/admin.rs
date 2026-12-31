@@ -44,7 +44,7 @@ pub async fn admin(
                 );
             let response = ctx
                 .interaction
-                .quick_modal(ctx.serenity_context, modal)
+                .quick_modal(ctx.serenity_context(), modal)
                 .await?
                 .ok_or(Error::Admin)?;
             let (content,) = response
@@ -54,7 +54,7 @@ pub async fn admin(
                 .ok_or(Error::Admin)?;
             channel
                 .send_message(
-                    ctx.serenity_context,
+                    ctx.serenity_context(),
                     CreateMessage::new()
                         .content(content)
                         .allowed_mentions(CreateAllowedMentions::new()),
@@ -77,7 +77,7 @@ pub async fn admin(
                 .paragraph_field("Role Description List");
             let response = ctx
                 .interaction
-                .quick_modal(ctx.serenity_context, modal)
+                .quick_modal(ctx.serenity_context(), modal)
                 .await?
                 .ok_or(Error::Admin)?;
             let (content, role_ids, role_emojis, role_descs) = response
@@ -132,7 +132,7 @@ pub async fn admin(
             );
             channel
                 .send_message(
-                    ctx.serenity_context,
+                    ctx.serenity_context(),
                     CreateMessage::new()
                         .content(content)
                         .components(vec![select_menu])

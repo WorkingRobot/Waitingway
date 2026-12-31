@@ -22,6 +22,7 @@ use serde::Deserialize;
 use serenity::async_trait;
 use sqlx::PgPool;
 use std::{
+    borrow::Cow,
     collections::{HashMap, HashSet},
     fmt::{self, Display, Formatter},
     io::Cursor,
@@ -263,8 +264,8 @@ impl Display for Datacenter {
 }
 
 impl ChoiceParameter for Datacenter {
-    fn list() -> Vec<poise::CommandParameterChoice> {
-        get_data().datacenter_choices.clone()
+    fn list() -> Cow<'static, [poise::CommandParameterChoice]> {
+        Cow::Borrowed(&get_data().datacenter_choices)
     }
 
     fn from_index(index: usize) -> Option<Self> {
@@ -343,8 +344,8 @@ impl GameData for WorldData {
                     param.clone(),
                     poise::CommandParameterChoice {
                         __non_exhaustive: (),
-                        name: param.to_string(),
-                        localizations: HashMap::default(),
+                        name: param.to_string().into(),
+                        localizations: Cow::default(),
                     },
                 )
             });

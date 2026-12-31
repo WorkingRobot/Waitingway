@@ -32,7 +32,7 @@ macro_rules! define_unsigned_database_type {
         {
             fn encode_by_ref(
                 &self,
-                buf: &mut <D as sqlx::Database>::ArgumentBuffer<'q>,
+                buf: &mut <D as sqlx::Database>::ArgumentBuffer,
             ) -> Result<sqlx::encode::IsNull, BoxDynError> {
                 (self.0 as $signed).encode_by_ref(buf)
             }
@@ -100,7 +100,7 @@ where
 {
     fn encode_by_ref(
         &self,
-        buf: &mut <D as sqlx::Database>::ArgumentBuffer<'q>,
+        buf: &mut <D as sqlx::Database>::ArgumentBuffer,
     ) -> Result<sqlx::encode::IsNull, BoxDynError> {
         self.as_db().encode_by_ref(buf)
     }

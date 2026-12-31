@@ -8,8 +8,8 @@ use actix_web::{
 };
 use base64::{engine::general_purpose::URL_SAFE, Engine};
 use chacha20poly1305::{
-    aead::{Aead, OsRng},
-    AeadCore, KeyInit, XChaCha20Poly1305, XNonce,
+    aead::{Aead, Generate},
+    KeyInit, XChaCha20Poly1305, XNonce,
 };
 use futures_util::future::LocalBoxFuture;
 use serde::{de::DeserializeOwned, Serialize};
@@ -89,8 +89,8 @@ where
             let nonce = URL_SAFE
                 .decode(nonce)
                 .map_err(|_| ErrorBadRequest("Invalid instance nonce (base64)"))?;
-            let nonce = XNonce::from_exact_iter(nonce.into_iter())
-                .ok_or(ErrorBadRequest("Invalid instance nonce (size)"))?;
+            let nonce = XNonce::try_from(nonce.as_slice())
+                .map_err(|_| ErrorBadRequest("Invalid instance nonce (size)"))?;
             let data = req
                 .headers()
                 .get("X-Instance-Data")
@@ -130,7 +130,7 @@ where
         let data = serde_json::to_string(self)
             .map_err(|err| HttpResponse::from_error(JsonPayloadError::Serialize(err)))?;
 
-        let nonce = XChaCha20Poly1305::generate_nonce(&mut OsRng);
+        let nonce = XNonce::generate();
         let ciphertext = key
             .encrypt(&nonce, data.as_bytes())
             .map_err(|_| ErrorInternalServerError("Failed to encrypt instance data"))?;

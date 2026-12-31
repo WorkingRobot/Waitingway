@@ -15,14 +15,18 @@ use time::OffsetDateTime;
 
 use super::Context;
 
-pub async fn autocomplete_world<'a>(
+pub async fn autocomplete_world(
     _ctx: Context<'_>,
-    query: &'a str,
-) -> impl Iterator<Item = serenity::AutocompleteChoice> + 'a {
-    worlds::get_data()
-        .find_best_world_match(query)
-        .into_iter()
-        .map(|dc| serenity::AutocompleteChoice::new(dc.to_string(), dc.id))
+    query: &str,
+) -> serenity::CreateAutocompleteResponse {
+    serenity::CreateAutocompleteResponse::new().set_choices(
+        worlds::get_data()
+            .find_best_world_match(query)
+            .into_iter()
+            .take(25)
+            .map(|dc| serenity::AutocompleteChoice::new(dc.to_string(), dc.id))
+            .collect(),
+    )
 }
 
 pub fn create_travel_embed(
