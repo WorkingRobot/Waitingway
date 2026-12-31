@@ -36,6 +36,7 @@ public sealed class LoginQueueTracker : IDisposable
         public ushort HomeWorldId { get; }
 
         public ushort WorldId { get; }
+        public bool Visiting => WorldId != HomeWorldId;
         public bool FreeTrial { get; }
         public bool Successful { get; private set; }
         public bool Reentered { get; private set; }
