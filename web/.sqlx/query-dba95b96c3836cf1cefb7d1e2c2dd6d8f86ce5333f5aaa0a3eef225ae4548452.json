@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "--sql\n                INSERT INTO roulette_sizes\n                (\n                    datacenter_id, languages, roulette_id, role,\n                    size_user_id, size_time, size\n                )\n                VALUES ($1, $2, $3, $4, $5, NOW() AT TIME ZONE 'UTC', $6)\n                ON CONFLICT (datacenter_id, languages, roulette_id, role) DO UPDATE SET\n                    size_user_id = EXCLUDED.size_user_id,\n                    size_time = EXCLUDED.size_time,\n                    size = EXCLUDED.size\n                WHERE roulette_sizes.size_time IS NULL OR roulette_sizes.size_time < EXCLUDED.size_time",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int2",
+        "Int2",
+        "Int2",
+        {
+          "Custom": {
+            "name": "roulette_role",
+            "kind": {
+              "Enum": [
+                "tank",
+                "healer",
+                "dps"
+              ]
+            }
+          }
+        },
+        "Uuid",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "dba95b96c3836cf1cefb7d1e2c2dd6d8f86ce5333f5aaa0a3eef225ae4548452"
+}

@@ -112,7 +112,7 @@ pub async fn create_recap(pool: &PgPool, recap: Recap) -> Result<(), Error> {
                         size_user_id = EXCLUDED.size_user_id,
                         size_time = EXCLUDED.size_time,
                         size = EXCLUDED.size
-                    WHERE roulette_sizes.size_time < EXCLUDED.size_time"#r,
+                    WHERE roulette_sizes.size_time IS NULL OR roulette_sizes.size_time < EXCLUDED.size_time"#r,
                     DatabaseU16(datacenter_id).as_db(),
                     DatabaseU16(u8::from(recap.queued_languages).into()).as_db(),
                     DatabaseU16(u16::from(roulette)).as_db(),
@@ -138,7 +138,7 @@ pub async fn create_recap(pool: &PgPool, recap: Recap) -> Result<(), Error> {
                         est_time_user_id = EXCLUDED.est_time_user_id,
                         est_time_time = EXCLUDED.est_time_time,
                         est_time = EXCLUDED.est_time
-                    WHERE roulette_sizes.est_time_time < EXCLUDED.est_time_time"#r,
+                    WHERE roulette_sizes.est_time_time IS NULL OR roulette_sizes.est_time_time < EXCLUDED.est_time_time"#r,
                     DatabaseU16(datacenter_id).as_db(),
                     DatabaseU16(u8::from(recap.queued_languages).into()).as_db(),
                     DatabaseU16(u16::from(roulette)).as_db(),
@@ -164,7 +164,7 @@ pub async fn create_recap(pool: &PgPool, recap: Recap) -> Result<(), Error> {
                         wait_time_user_id = EXCLUDED.wait_time_user_id,
                         wait_time_time = EXCLUDED.wait_time_time,
                         wait_time = EXCLUDED.wait_time
-                    WHERE roulette_sizes.wait_time_time < EXCLUDED.wait_time_time"#r,
+                    WHERE roulette_sizes.wait_time_time IS NULL OR roulette_sizes.wait_time_time < EXCLUDED.wait_time_time"#r,
                     DatabaseU16(datacenter_id).as_db(),
                     DatabaseU16(u8::from(recap.queued_languages).into()).as_db(),
                     DatabaseU16(u16::from(roulette)).as_db(),
@@ -303,7 +303,7 @@ pub async fn create_roulette_size(pool: &PgPool, size_info: RouletteSize) -> Res
                     size_user_id = EXCLUDED.size_user_id,
                     size_time = EXCLUDED.size_time,
                     size = EXCLUDED.size
-                WHERE roulette_sizes.size_time < EXCLUDED.size_time"#r,
+                WHERE roulette_sizes.size_time IS NULL OR roulette_sizes.size_time < EXCLUDED.size_time"#r,
             DatabaseU16(datacenter_id).as_db(),
             DatabaseU16(u8::from(size_info.languages).into()).as_db(),
             DatabaseU16(u16::from(size_info.roulette_id)).as_db(),
@@ -328,7 +328,7 @@ pub async fn create_roulette_size(pool: &PgPool, size_info: RouletteSize) -> Res
                     est_time_user_id = EXCLUDED.est_time_user_id,
                     est_time_time = EXCLUDED.est_time_time,
                     est_time = EXCLUDED.est_time
-                WHERE roulette_sizes.est_time_time < EXCLUDED.est_time_time"#r,
+                WHERE roulette_sizes.est_time_time IS NULL OR roulette_sizes.est_time_time < EXCLUDED.est_time_time"#r,
             DatabaseU16(datacenter_id).as_db(),
             DatabaseU16(u8::from(size_info.languages).into()).as_db(),
             DatabaseU16(u16::from(size_info.roulette_id)).as_db(),
