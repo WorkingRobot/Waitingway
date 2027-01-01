@@ -1,3 +1,9 @@
+pub mod refresh_content;
+pub use refresh_content::RefreshContent;
+
+pub mod refresh_duty_details;
+pub use refresh_duty_details::RefreshDutyDetails;
+
 pub mod refresh_materialized_views;
 pub use refresh_materialized_views::RefreshMaterializedViews;
 

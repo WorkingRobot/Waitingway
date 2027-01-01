@@ -97,6 +97,14 @@ async fn main() -> Result<(), ServerError> {
         config.stasis.clone(),
     ));
 
+    let refresh_content_token = crons::create_cron_job(crons::RefreshContent::new(
+        db_pool.clone(),
+        web_client.clone(),
+    ));
+
+    let refresh_duty_details_token =
+        crons::create_cron_job(crons::RefreshDutyDetails::new(db_pool.clone()));
+
     let refresh_queue_estimates_token =
         crons::create_cron_job(crons::RefreshMaterializedViews::new(db_pool.clone()));
 
@@ -183,6 +191,8 @@ async fn main() -> Result<(), ServerError> {
 
     let server_ret = server_task.await;
 
+    refresh_content_token.cancel();
+    refresh_duty_details_token.cancel();
     refresh_queue_estimates_token.cancel();
     refresh_travel_states_token.cancel();
     refresh_world_states_token.cancel();

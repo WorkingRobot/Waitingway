@@ -280,7 +280,7 @@ pub enum LootRule {
     Lootmaster = 2,
 }
 
-#[derive(Debug, Copy, Clone, Serialize_repr, Deserialize_repr)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize_repr, Deserialize_repr)]
 #[repr(u8)]
 pub enum RouletteRole {
     Tank = 1,

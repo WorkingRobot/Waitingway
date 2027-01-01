@@ -1,0 +1,111 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n            kind, roulette_id, content_id, role AS \"role: DbRouletteRole\", bucket, queues, waits\n        FROM duty_details\n        WHERE region_id = $1\n        ORDER BY kind, bucket, queues DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "duty_details",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "roulette_id",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "duty_details",
+            "name": "roulette_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "content_id",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "duty_details",
+            "name": "content_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "role: DbRouletteRole",
+        "type_info": {
+          "Custom": {
+            "name": "roulette_role",
+            "kind": {
+              "Enum": [
+                "tank",
+                "healer",
+                "dps"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "duty_details",
+            "name": "role"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "bucket",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "duty_details",
+            "name": "bucket"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "queues",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "duty_details",
+            "name": "queues"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "waits",
+        "type_info": "Float8Array",
+        "origin": {
+          "Table": {
+            "table": "duty_details",
+            "name": "waits"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int2"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "9d63bcb99fde70c619916f1fdae9cf3033daa28aedca61932f7ece0199ac04bd"
+}

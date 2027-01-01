@@ -60,7 +60,7 @@ fn region_names(region_id: u8) -> (&'static str, &'static str) {
     }
 }
 
-const CHINA_REGION: u16 = 5;
+pub const CHINA_REGION: u16 = 5;
 const KOREA_WORLDS: [u16; 5] = [2075, 2076, 2077, 2078, 2080];
 
 async fn get_china_datacenters(client: &Client) -> anyhow::Result<HashMap<String, (u16, String)>> {

@@ -1,0 +1,135 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n            roulette_id, content_id, role AS \"role: DbRouletteRole\", hour,\n            queues, pops, wait, slow_wait, last_pop AS \"last_pop: DatabaseDateTime\"\n        FROM duty_stats\n        WHERE region_id = $1\n        ORDER BY roulette_id, content_id, role, hour NULLS FIRST",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "roulette_id",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "duty_stats",
+            "name": "roulette_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "content_id",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "duty_stats",
+            "name": "content_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "role: DbRouletteRole",
+        "type_info": {
+          "Custom": {
+            "name": "roulette_role",
+            "kind": {
+              "Enum": [
+                "tank",
+                "healer",
+                "dps"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "duty_stats",
+            "name": "role"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "hour",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "duty_stats",
+            "name": "hour"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "queues",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "duty_stats",
+            "name": "queues"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "pops",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "duty_stats",
+            "name": "pops"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "wait",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "duty_stats",
+            "name": "wait"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "slow_wait",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "duty_stats",
+            "name": "slow_wait"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "last_pop: DatabaseDateTime",
+        "type_info": "Timestamp",
+        "origin": {
+          "Table": {
+            "table": "duty_stats",
+            "name": "last_pop"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int2"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "e3c2a0c64d42dfaaadd4dbb2df443c381644dc7d68099b8ee7c1f962aa995d7b"
+}

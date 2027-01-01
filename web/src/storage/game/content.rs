@@ -1,10 +1,14 @@
 use std::collections::HashMap;
 
 use super::{
-    api::{GameSheet, XivApiIcon, search_xivapi},
+    api::{GameSheet, XivApiIcon, XivApiLink, search_xivapi},
     impl_game_data,
 };
-use crate::stopwatch::Stopwatch;
+use crate::{
+    models::stats::{QueueInfo, QueueType},
+    stopwatch::Stopwatch,
+    storage::db,
+};
 use reqwest::Client;
 use serde::Deserialize;
 use serenity::async_trait;
@@ -12,17 +16,55 @@ use sqlx::PgPool;
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "PascalCase")]
+struct XivApiContentType {
+    pub icon: XivApiIcon,
+    pub name: String,
+}
+
+impl From<XivApiContentType> for QueueType {
+    fn from(value: XivApiContentType) -> Self {
+        Self {
+            name: value.name,
+            icon: value.icon.id,
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 struct XivApiContentRoulette {
-    pub category: String,
+    pub content_type: XivApiLink<XivApiContentType>,
     pub image: XivApiIcon,
+    #[serde(rename = "IsPvP")]
+    pub is_pvp: bool,
+    pub name: String,
+    pub required_level: u8,
+    pub sort_key: u16,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct XivApiExVersion {
     pub name: String,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "PascalCase")]
+struct XivApiTerritoryType {
+    pub ex_version: XivApiLink<XivApiExVersion>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 struct XivApiContentFinderCondition {
+    pub class_job_level_required: u8,
+    pub content_type: XivApiLink<XivApiContentType>,
     pub image: XivApiIcon,
     pub name: String,
+    #[serde(rename = "PvP")]
+    pub pvp: bool,
+    pub sort_key: u16,
+    pub territory_type: XivApiLink<XivApiTerritoryType>,
 }
 
 struct ContentRouletteSheet;
@@ -37,21 +79,26 @@ impl GameSheet for ContentRouletteSheet {
         Ok(search_xivapi::<XivApiContentRoulette>(
             client,
             "ContentRoulette",
-            "IsInDutyFinder=1",
-            "Name,Image,Category",
+            "-Image=0",
+            "Name,Image,IsPvP,RequiredLevel,SortKey,ContentType.Name,ContentType.Icon",
         )
         .await?
         .into_iter()
         .flatten()
         .map(|r| {
             let id = r.row_id as u8;
-            let name = r.fields.name;
-            let _category = r.fields.category;
             let image_path = r.fields.image.path_hr1;
             ContentRouletteInfo {
                 id,
-                name,
-                // category,
+                info: QueueInfo {
+                    name: r.fields.name,
+                    level: r.fields.required_level,
+                    pvp: r.fields.is_pvp,
+                    sort_key: (0, r.fields.sort_key),
+                    content_type: r.fields.content_type.fields.into(),
+                    image: r.fields.image.id,
+                    expansion: None,
+                },
                 image_path,
             }
         })
@@ -69,7 +116,7 @@ impl GameSheet for ContentFinderConditionSheet {
             client,
             "ContentFinderCondition",
             "-Image=0",
-            "Name,Image",
+            "Name,Image,PvP,ClassJobLevelRequired,SortKey,ContentType.Name,ContentType.Icon,TerritoryType.ExVersion.Name",
         )
         .await?
         .into_iter()
@@ -85,7 +132,19 @@ impl GameSheet for ContentFinderConditionSheet {
             let image_path = r.fields.image.path_hr1;
             ContentFinderInfo {
                 id,
-                name,
+                expansion_id: r.fields.territory_type.fields.ex_version.row_id,
+                info: QueueInfo {
+                    name,
+                    level: r.fields.class_job_level_required,
+                    pvp: r.fields.pvp,
+                    sort_key: (
+                        r.fields.territory_type.fields.ex_version.row_id,
+                        r.fields.sort_key,
+                    ),
+                    content_type: r.fields.content_type.fields.into(),
+                    image: r.fields.image.id,
+                    expansion: Some(r.fields.territory_type.fields.ex_version.fields.name),
+                },
                 image_path,
             }
         })
@@ -95,13 +154,14 @@ impl GameSheet for ContentFinderConditionSheet {
 
 pub struct ContentRouletteInfo {
     pub id: u8,
-    pub name: String,
+    pub info: QueueInfo,
     pub image_path: String,
 }
 
 pub struct ContentFinderInfo {
     pub id: u16,
-    pub name: String,
+    pub expansion_id: u16,
+    pub info: QueueInfo,
     pub image_path: String,
 }
 
@@ -115,18 +175,23 @@ impl ContentData {
 
     pub async fn new(pool: &PgPool, client: &Client) -> Result<Self, super::GameDataError> {
         let _s = Stopwatch::new("Content Data Init");
+        let content = ContentFinderConditionSheet::get_and_upsert(pool, client).await?;
+        db::content::upsert_contents(pool, &content).await?;
         Ok(ContentData {
             roulettes: ContentRouletteSheet::get_and_upsert(pool, client)
                 .await?
                 .into_iter()
                 .map(|r| (r.id, r))
                 .collect(),
-            content: ContentFinderConditionSheet::get_and_upsert(pool, client)
-                .await?
-                .into_iter()
-                .map(|r| (r.id, r))
-                .collect(),
+            content: content.into_iter().map(|r| (r.id, r)).collect(),
         })
+    }
+
+    pub fn get_expansion_name(&self, id: u16) -> Option<&str> {
+        self.content
+            .values()
+            .find(|c| c.expansion_id == id)
+            .and_then(|c| c.info.expansion.as_deref())
     }
 
     pub fn get_roulette_by_id(&self, id: u8) -> Option<&ContentRouletteInfo> {
@@ -139,12 +204,12 @@ impl ContentData {
 
     pub fn get_roulette_name(&self, id: u8) -> String {
         self.get_roulette_by_id(id)
-            .map_or_else(|| format!("Roulette {}", id), |r| r.name.clone())
+            .map_or_else(|| format!("Roulette {}", id), |r| r.info.name.clone())
     }
 
     pub fn get_content_name(&self, id: u16) -> String {
         self.get_content_by_id(id)
-            .map_or_else(|| format!("Content {}", id), |r| r.name.clone())
+            .map_or_else(|| format!("Content {}", id), |r| r.info.name.clone())
     }
 
     pub fn get_roulette_image(&self, id: u8) -> String {
@@ -158,4 +223,4 @@ impl ContentData {
     }
 }
 
-impl_game_data!(ContentData, CONTENT_DATA);
+impl_game_data!(refreshable ContentData, CONTENT_DATA);

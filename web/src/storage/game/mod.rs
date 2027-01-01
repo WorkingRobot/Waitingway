@@ -7,6 +7,7 @@ use tokio::task::JoinSet;
 mod api;
 pub mod content;
 pub mod jobs;
+pub mod patches;
 pub mod regional_status;
 pub mod worlds;
 
@@ -15,7 +16,7 @@ pub use api::{get_icon_url, get_icon_url_from_id};
 
 #[derive(Debug, Error)]
 pub enum GameDataError {
-    #[error("Failed to fetch data from XIVAPI: {0}")]
+    #[error("Failed to fetch game data: {0}")]
     XivApi(#[from] reqwest::Error),
     #[error("Failed to fetch data from the database: {0}")]
     Database(#[from] sqlx::Error),
@@ -47,6 +48,27 @@ macro_rules! impl_game_data {
             $constval.get().expect("Data not initialized")
         }
     };
+    (refreshable $ty:ty, $constval:ident) => {
+        static $constval: std::sync::RwLock<Option<std::sync::Arc<$ty>>> =
+            std::sync::RwLock::new(None);
+
+        pub async fn refresh(
+            pool: &sqlx::PgPool,
+            client: &reqwest::Client,
+        ) -> Result<(), $crate::storage::game::GameDataError> {
+            let data = <$ty>::new(pool, client).await?;
+            *$constval.write().unwrap() = Some(std::sync::Arc::new(data));
+            Ok(())
+        }
+
+        pub fn get_data() -> std::sync::Arc<$ty> {
+            $constval
+                .read()
+                .unwrap()
+                .clone()
+                .expect("Data not initialized")
+        }
+    };
 }
 
 pub async fn initialize(pool: &PgPool, client: &Client) -> Result<(), GameDataError> {
@@ -65,7 +87,12 @@ pub async fn initialize(pool: &PgPool, client: &Client) -> Result<(), GameDataEr
     joinset.spawn({
         let pool = pool.clone();
         let client = client.clone();
-        async move { content::initialize(&pool, &client).await }
+        async move { content::refresh(&pool, &client).await }
+    });
+    joinset.spawn({
+        let pool = pool.clone();
+        let client = client.clone();
+        async move { patches::refresh(&pool, &client).await }
     });
 
     while let Some(ret) = joinset.join_next().await {

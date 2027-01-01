@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT roulette_id, queues, enabled, pops, in_progress FROM duty_joins WHERE region_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "roulette_id",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "duty_joins",
+            "name": "roulette_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "queues",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "duty_joins",
+            "name": "queues"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "enabled",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "duty_joins",
+            "name": "enabled"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "pops",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "duty_joins",
+            "name": "pops"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "in_progress",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "duty_joins",
+            "name": "in_progress"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int2"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "0358ee1bf51a4b745ce98238ce098ab80fc90712e8e6f961927badbd298e962c"
+}

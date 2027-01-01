@@ -1,7 +1,9 @@
 pub mod connections;
+pub mod content;
 pub mod duty;
 pub mod job_info;
 pub mod login;
+pub mod stats;
 pub mod summary;
 pub mod travel;
 pub mod world_info;

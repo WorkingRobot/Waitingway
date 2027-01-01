@@ -8,6 +8,7 @@ pub mod duty;
 pub mod duty_db;
 pub mod job_info;
 pub mod login;
+pub mod stats;
 pub mod summary;
 pub mod travel;
 pub mod world_info;

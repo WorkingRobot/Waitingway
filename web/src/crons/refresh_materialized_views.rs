@@ -30,6 +30,10 @@ impl CronJob for RefreshMaterializedViews {
             let _s = Stopwatch::new("world_summaries");
             await_cancellable!(db::summary::refresh_world_summaries(pool), stop_signal);
         }
+        {
+            let _s = Stopwatch::new("duty_stats");
+            await_cancellable!(db::stats::refresh_duty_stats(pool), stop_signal);
+        }
         Ok(())
     }
 }

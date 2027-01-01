@@ -3,6 +3,7 @@ mod connections;
 mod notifications;
 mod oauth;
 mod queue;
+mod stats;
 mod summary;
 mod travel;
 mod world_status;
@@ -20,6 +21,7 @@ fn v1() -> impl HttpServiceFactory {
         .service(travel::service())
         .service(world_status::service())
         .service(summary::service())
+        .service(stats::service())
         .service(oauth::service())
         .service(connections::service())
 }

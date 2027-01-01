@@ -7,6 +7,8 @@ use crate::storage::redis::{client::RedisClient, utils::RedisKey};
 #[derive(Debug, Serialize, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CacheKey {
     WorldSummary,
+    DutyRegions,
+    DutyStats(u16),
 }
 
 impl RedisKey for CacheKey {

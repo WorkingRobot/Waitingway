@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT region_id, region_name, region_abbreviation\n        FROM worlds\n        WHERE region_id IN (SELECT region_id FROM duty_stats)\n        ORDER BY region_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "region_id",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "worlds",
+            "name": "region_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "region_name",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "worlds",
+            "name": "region_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "region_abbreviation",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "worlds",
+            "name": "region_abbreviation"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "b7c8225ad00c00ee81ba3686b5e057015b179ef7ccad340e207d40cb1debe948"
+}
