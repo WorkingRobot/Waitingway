@@ -1014,7 +1014,7 @@ function draw_trends() {
         blocks.push(block('Popular queues', '', bars(popular)));
     }
 
-    let duties = shares(queues.filter((q) => q.is_duty).map(named)).slice(0, 10);
+    let duties = shares(queues.filter((q) => q.is_duty).map(named)).slice(0, 15);
     for (let row of duties) {
         row.text = exact_percent(row.value);
     }
