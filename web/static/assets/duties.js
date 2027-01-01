@@ -927,8 +927,11 @@ function draw_duties() {
             (!duty_type || q.type.name === duty_type) &&
             (search ? q.name.toLowerCase().includes(search) : q.shown.length || q.rare)
     );
-    let full = search || duty_type || show_all;
-    let popular = queues.filter((q) => q.shown.length).sort((a, b) => b.players - a.players);
+    let popular = queues
+        .filter((q) => q.shown.length && q.type.name !== 'Disciples of the Land')
+        .sort((a, b) => b.players - a.players)
+        .slice(0, 12);
+    let full = search || duty_type || show_all || !popular.length;
     let box = $('#duties');
     if (!queues.length) {
         box.replaceChildren(search ? el('p', 'empty', 'No duties found') : missing());
@@ -938,9 +941,9 @@ function draw_duties() {
             ...expansions.flatMap((name) => [el('h4', 'ex', name), grid(queues.filter((q) => q.expansion === name))])
         );
     } else {
-        box.replaceChildren(el('h4', 'ex', 'Most popular'), grid(popular.slice(0, 12)));
+        box.replaceChildren(el('h4', 'ex', 'Most popular'), grid(popular));
     }
-    $('#show-all').hidden = full || queues.length <= 12;
+    $('#show-all').hidden = full || queues.length === popular.length;
     $('#show-all').textContent = `Show all ${queues.length} duties`;
 }
 
