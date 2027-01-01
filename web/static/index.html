@@ -36,32 +36,31 @@
 
     <script src="/assets/theme.js"></script>
 
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2.0.6/css/pico.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2.0.6/css/pico.min.css"
+        integrity="sha384-7P0NVe9LPDbUCAF+fH2R8Egwz1uqNH83Ns/bfJY0fN2XCDBMUI2S9gGzIOIRBKsA" crossorigin="anonymous">
     <link rel="stylesheet" href="/assets/toggle.css">
     <link rel="stylesheet" href="/assets/style.css">
 
-    <script src="https://cdn.jsdelivr.net/npm/humanize-duration@3.32.1/humanize-duration.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/humanize-duration@3.32.1/humanize-duration.js"
+        integrity="sha384-395D3Tjmt92oMk8YgXlYUb+C823f7h5jW9a41nafi/ce+e5LyzE4xaQVpqllgBIr" crossorigin="anonymous"></script>
+    <script defer src="/assets/common.js"></script>
+    <script defer src="/assets/worlds.js"></script>
 </head>
 
 <body>
-    <span>
-        <nav class="container fixed">
+    <span class="bar">
+        <nav class="container top">
             <ul>
                 <li>
-                    <a aria-label="Waitingway Home" data-discover="true" href="#" class="logo-container">
+                    <a aria-label="Waitingway Home" href="/" class="logo-container">
                         <img src="/assets/icon.png" alt="Waitingway logo" class="logo">
                         <h3>Waitingway</h3>
                     </a>
                 </li>
             </ul>
-            <ul class="region-hyperlinks">
-                <li class="hide-desktop">
-                    <details class="dropdown">
-                        <summary>Region</summary>
-                        <ul class="region-dropdown">
-                        </ul>
-                    </details>
-                </li>
+            <ul class="pages">
+                <li><a href="/" aria-current="page">Worlds</a></li>
+                <li><a href="/duties">Duties</a></li>
             </ul>
             <ul>
                 <ul>
@@ -120,23 +119,19 @@
                 </ul>
             </ul>
         </nav>
+        <nav class="container regions" aria-label="Region">
+            <ul id="region-tabs"></ul>
+            <details class="dropdown" id="region-menu">
+                <summary></summary>
+                <ul></ul>
+            </details>
+        </nav>
     </span>
 
-    <main class="container">
-        <section>
-            <hgroup>
-                <h2>Global</h2>
-            </hgroup>
-            <table id="table-global">
-                <tbody>
-                    <tr id="travel-time">
-                        <th scope="row">Average DC Travel Time</th>
-                        <td></td>
-                    </tr>
-                </tbody>
-            </table>
-        </section>
-
+    <p class="loading" aria-busy="true">Loading</p>
+    <main class="container" hidden>
+        <p class="travel">Average DC travel time<b id="travel"></b></p>
+        <div id="worlds"></div>
     </main>
 
     <dialog id="modal-about">
@@ -147,7 +142,8 @@
             </header>
             <h4>What is this?</h4>
             <p>
-                Waitingway provides real-time information on datacenter travel, world status, and queue times for the
+                Waitingway provides real-time information on datacenter travel, world status, and queue times for worlds
+                and duties in the
                 critically acclaimed MMORPG Final Fantasy XIV.
             </p>
             <h4>How does it work?</h4>
@@ -166,7 +162,7 @@
             <p>
                 By downloading the official Waitingway <a href="https://goatcorp.github.io" rel="noopener noreferrer"
                     target="_blank">Dalamud</a> plugin, you can help provide queue times to the community whenever you
-                log into the game.
+                log into the game or queue for a duty.
             </p>
             <p>
                 If you're a developer, you can contribute to the <a rel="noopener noreferrer" aria-label="GitHub"
@@ -180,8 +176,6 @@
             </p>
         </article>
     </dialog>
-
-    <script src="/assets/main.js"></script>
 </body>
 
 </html>

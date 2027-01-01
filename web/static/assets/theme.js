@@ -9,6 +9,7 @@ function getTheme() {
 
 function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
+    document.querySelector('meta[name=theme-color]').content = theme === 'dark' ? '#13171f' : '#ffffff';
 }
 
 function toggleTheme() {
