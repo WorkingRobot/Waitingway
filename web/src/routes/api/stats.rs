@@ -2,7 +2,8 @@ use crate::{
     cache::{cached_response, CacheKey},
     models::stats::{
         BucketWait, DbDutyDetail, DbDutyJoins, DbDutyStats, DutyCount, DutyRoleStats, DutySplit,
-        DutyStats, DutyTrends, ExpansionCount, HourStats, JobPlayers, QueueId, RegionDutyStats,
+        DutyStats, DutyTrends, ExpansionCount, HourStats, JobPlayers, QueueId, QueueInfo,
+        RegionDutyStats,
         WaitShape, WaitStats,
     },
     storage::{
@@ -144,13 +145,26 @@ fn queue<'a>(
     id: QueueId,
 ) -> &'a mut DutyStats {
     queues.entry(id).or_insert_with(|| {
-        let info = match id {
-            QueueId::RouletteId(id) => content.get_roulette_by_id(id as u8).map(|r| &r.info),
-            QueueId::ContentId(id) => content.get_content_by_id(id).map(|c| &c.info),
+        let (info, content_ids) = match id {
+            QueueId::RouletteId(id) => (
+                content.get_roulette_by_id(id as u8).map(|r| r.info.clone()),
+                None,
+            ),
+            QueueId::ContentId(id) => {
+                let duty = content.get_content_by_id(id);
+                (
+                    duty.map(|c| QueueInfo {
+                        name: c.duty_name.clone(),
+                        ..c.info.clone()
+                    }),
+                    duty.map(|c| content.get_duty_content_ids(c)),
+                )
+            }
         };
         DutyStats {
             id,
-            info: info.cloned(),
+            info,
+            content_ids,
             roles: vec![],
             duties: None,
             duties_at_cap: None,
@@ -211,7 +225,7 @@ fn add_detail(
             let content_id = row.content_id.unwrap_or_default() as u16;
             split.get_or_insert_default().duties.push(DutyCount {
                 content_id,
-                name: content.get_content_name(content_id),
+                name: content.get_duty_name(content_id),
                 level: content.get_content_by_id(content_id).map(|c| c.info.level),
                 queues: count,
             });

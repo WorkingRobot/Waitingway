@@ -56,9 +56,18 @@ struct XivApiTerritoryType {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "PascalCase")]
+struct XivApiContentUICategory {
+    pub name: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 struct XivApiContentFinderCondition {
     pub class_job_level_required: u8,
     pub content_type: XivApiLink<XivApiContentType>,
+    #[serde(rename = "ContentUICategory")]
+    pub content_ui_category: XivApiLink<XivApiContentUICategory>,
+    pub daily_frontline_challenge: bool,
     pub image: XivApiIcon,
     pub name: String,
     #[serde(rename = "PvP")]
@@ -116,7 +125,7 @@ impl GameSheet for ContentFinderConditionSheet {
             client,
             "ContentFinderCondition",
             "-Image=0",
-            "Name,Image,PvP,ClassJobLevelRequired,SortKey,ContentType.Name,ContentType.Icon,TerritoryType.ExVersion.Name",
+            "Name,Image,PvP,ClassJobLevelRequired,SortKey,ContentType.Name,ContentType.Icon,ContentUICategory.Name,DailyFrontlineChallenge,TerritoryType.ExVersion.Name",
         )
         .await?
         .into_iter()
@@ -133,6 +142,11 @@ impl GameSheet for ContentFinderConditionSheet {
             ContentFinderInfo {
                 id,
                 expansion_id: r.fields.territory_type.fields.ex_version.row_id,
+                duty_name: if r.fields.daily_frontline_challenge {
+                    r.fields.content_ui_category.fields.name
+                } else {
+                    name.clone()
+                },
                 info: QueueInfo {
                     name,
                     level: r.fields.class_job_level_required,
@@ -161,8 +175,15 @@ pub struct ContentRouletteInfo {
 pub struct ContentFinderInfo {
     pub id: u16,
     pub expansion_id: u16,
+    pub duty_name: String,
     pub info: QueueInfo,
     pub image_path: String,
+}
+
+impl ContentFinderInfo {
+    pub fn duty_key(&self) -> (&str, &str) {
+        (&self.duty_name, &self.info.content_type.name)
+    }
 }
 
 pub struct ContentData {
@@ -200,6 +221,22 @@ impl ContentData {
 
     pub fn get_content_by_id(&self, id: u16) -> Option<&ContentFinderInfo> {
         self.content.get(&id)
+    }
+
+    pub fn get_duty_name(&self, id: u16) -> String {
+        self.get_content_by_id(id)
+            .map_or_else(|| format!("Content {}", id), |r| r.duty_name.clone())
+    }
+
+    pub fn get_duty_content_ids(&self, duty: &ContentFinderInfo) -> Vec<u16> {
+        let mut ids: Vec<_> = self
+            .content
+            .values()
+            .filter(|c| c.duty_key() == duty.duty_key())
+            .map(|c| c.id)
+            .collect();
+        ids.sort_unstable();
+        ids
     }
 
     pub fn get_roulette_name(&self, id: u8) -> String {

@@ -6,7 +6,7 @@ pub async fn upsert_contents(pool: &PgPool, contents: &[ContentFinderInfo]) -> R
     let mut duty_ids = HashMap::new();
     for content in contents {
         let id = duty_ids
-            .entry((&content.info.name, &content.info.content_type.name))
+            .entry(content.duty_key())
             .or_insert(content.id);
         *id = content.id.min(*id);
     }
@@ -17,7 +17,7 @@ pub async fn upsert_contents(pool: &PgPool, contents: &[ContentFinderInfo]) -> R
             "#,
     );
     query_builder.push_values(contents, |mut b, content| {
-        let duty_id = duty_ids[&(&content.info.name, &content.info.content_type.name)];
+        let duty_id = duty_ids[&content.duty_key()];
         b.push_bind(DatabaseU16(content.id).as_db())
             .push_bind(DatabaseU16(content.info.level.into()).as_db())
             .push_bind(DatabaseU16(content.expansion_id).as_db())

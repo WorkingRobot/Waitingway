@@ -105,6 +105,7 @@ pub struct DutyStats {
     pub id: QueueId,
     #[serde(flatten)]
     pub info: Option<QueueInfo>,
+    pub content_ids: Option<Vec<u16>>,
     pub roles: Vec<DutyRoleStats>,
     pub duties: Option<DutySplit>,
     pub duties_at_cap: Option<DutySplit>,
@@ -185,7 +186,7 @@ impl DutySplit {
         let share = |shown: i64| shown as f64 / self.queues as f64;
         let duties = share(self.duties.iter().map(|d| d.queues).sum());
         let expansions = share(self.expansions.iter().map(|e| e.queues).sum());
-        if duties < 0.6 {
+        if duties < 0.6 || self.duties.len() == 1 {
             self.duties.clear();
         }
         if expansions < 0.95 {
